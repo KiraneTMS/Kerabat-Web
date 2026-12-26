@@ -1,0 +1,432 @@
+{
+  "brands": {
+    "ayam-goreng-kerabat": {
+      "config": {
+        "id": "ayam-goreng-kerabat",
+        "name": "Ayam Goreng Kerabat",
+        "slug": "ayam-goreng-kerabat",
+        "currency": "IDR",
+        "taxRate": 0.1,
+        "serviceChargeRate": 0,
+        "themeConfig": {
+          "brandName": "Ayam Goreng Kerabat",
+          "tagline": "Gurih Rempah Asli, Hangat Setiap Batch",
+          "logoMark": "AK",
+          "primary": "#007A59",
+          "primaryHover": "#006147",
+          "primarySoft": "#E6F4EF",
+          "primaryDark": "#004B37",
+          "accent": "#C9241B",
+          "accentHover": "#A61C15",
+          "accentSoft": "#FCEAE9",
+          "surface": "#FFFFFF",
+          "canvas": "#F4F7F5",
+          "ink": "#12211C",
+          "muted": "#536860",
+          "border": "#DCE5E0",
+          "receiptFooter": "Terima kasih sudah berkunjung ke Ayam Goreng Kerabat! Kumpulkan 20 À La Carte / 10 Paket untuk 1 Gratis."
+        },
+        "loyaltyConfig": {
+          "alaCarteThreshold": 20,
+          "mealPkgThreshold": 10,
+          "dailyScanLimit": 3,
+          "reservationTtlSeconds": 240,
+          "inactivityTimeoutSeconds": 50,
+          "depositMinTopup": 50000,
+          "depositBonusRate": 0.05,
+          "allowStacking": false
+        },
+        "activeModules": {
+          "pos": true,
+          "kiosk": true,
+          "webMenu": true,
+          "kitchen": true,
+          "admin": true,
+          "memberPwa": true,
+          "purchasing": true,
+          "batchFryer": true,
+          "memberDeposit": true
+        }
+      },
+      "categories": {
+        "cat_paket": { "id": "cat_paket", "name": "Paket Hemat", "sortOrder": 1, "visiblePos": true, "visibleWeb": true },
+        "cat_ayam": { "id": "cat_ayam", "name": "Ayam À La Carte", "sortOrder": 2, "visiblePos": true, "visibleWeb": true },
+        "cat_sambal": { "id": "cat_sambal", "name": "Sambal & Lauk", "sortOrder": 3, "visiblePos": true, "visibleWeb": true },
+        "cat_minum": { "id": "cat_minum", "name": "Minuman", "sortOrder": 4, "visiblePos": true, "visibleWeb": true }
+      },
+      "menuItems": {
+        "item_paket_1": {
+          "id": "item_paket_1",
+          "sku": "AGK-PKT-01",
+          "categoryId": "cat_paket",
+          "name": "Paket Kerabat 1 (Dada + Nasi + Es Teh)",
+          "shortName": "Paket 1 (Dada)",
+          "description": "Ayam goreng dada krispi bumbu rempah, nasi putih pulen, sambal bawang, dan es teh manis.",
+          "basePrice": 28000,
+          "costHpp": 14200,
+          "itemType": "COMBO",
+          "loyaltyCategory": "MEAL_PACKAGE",
+          "spiceLevel": "ORIGINAL",
+          "stockItemId": "stk_dada",
+          "stockQtyPerUnit": 1,
+          "isActive": true,
+          "badge": "Best Seller",
+          "bomRef": [
+            { "invItemId": "stk_dada", "qty": 1 },
+            { "invItemId": "stk_nasi", "qty": 1 },
+            { "invItemId": "stk_es_teh", "qty": 1 },
+            { "invItemId": "stk_sambal_bawang", "qty": 1 }
+          ],
+          "prepComponents": [
+            { "label": "Dada Ori", "invItemId": "stk_dada", "qty": 1 },
+            { "label": "Nasi Putih", "invItemId": "stk_nasi", "qty": 1 },
+            { "label": "Sambal Bawang", "invItemId": "stk_sambal_bawang", "qty": 1 },
+            { "label": "Es Teh Manis", "invItemId": "stk_es_teh", "qty": 1 }
+          ],
+          "modifiers": [
+            { "id": "mod_ori", "name": "Original Rempah", "price": 0, "spice": "ORIGINAL" },
+            { "id": "mod_pedas", "name": "Pedas Nagih", "price": 2000, "spice": "PEDAS" },
+            { "id": "mod_xpedas", "name": "Extra Pedas Sambal", "price": 4000, "spice": "EXTRA_PEDAS" }
+          ]
+        },
+        "item_paket_2": {
+          "id": "item_paket_2",
+          "sku": "AGK-PKT-02",
+          "categoryId": "cat_paket",
+          "name": "Paket Kerabat 2 (Paha Atas + Nasi + Es Teh)",
+          "shortName": "Paket 2 (Paha)",
+          "description": "Paha atas juicy berlapis tepung bumbu renyah, nasi hangat, sambal korek, dan es teh.",
+          "basePrice": 27000,
+          "costHpp": 13600,
+          "itemType": "COMBO",
+          "loyaltyCategory": "MEAL_PACKAGE",
+          "spiceLevel": "ORIGINAL",
+          "stockItemId": "stk_paha_atas",
+          "stockQtyPerUnit": 1,
+          "isActive": true,
+          "bomRef": [
+            { "invItemId": "stk_paha_atas", "qty": 1 },
+            { "invItemId": "stk_nasi", "qty": 1 },
+            { "invItemId": "stk_es_teh", "qty": 1 },
+            { "invItemId": "stk_sambal_bawang", "qty": 1 }
+          ],
+          "prepComponents": [
+            { "label": "Paha Atas", "invItemId": "stk_paha_atas", "qty": 1 },
+            { "label": "Nasi Putih", "invItemId": "stk_nasi", "qty": 1 },
+            { "label": "Sambal Bawang", "invItemId": "stk_sambal_bawang", "qty": 1 },
+            { "label": "Es Teh Manis", "invItemId": "stk_es_teh", "qty": 1 }
+          ],
+          "modifiers": [
+            { "id": "mod_ori", "name": "Original Rempah", "price": 0, "spice": "ORIGINAL" },
+            { "id": "mod_pedas", "name": "Pedas Nagih", "price": 2000, "spice": "PEDAS" }
+          ]
+        },
+        "item_dada": {
+          "id": "item_dada",
+          "sku": "AGK-ALC-01",
+          "categoryId": "cat_ayam",
+          "name": "Ayam Dada Original",
+          "shortName": "Dada Ori",
+          "description": "Potongan dada besar marinasi 12 jam, kulit ekstra garing.",
+          "basePrice": 18000,
+          "costHpp": 9800,
+          "itemType": "SINGLE",
+          "loyaltyCategory": "ALACARTE",
+          "spiceLevel": "ORIGINAL",
+          "stockItemId": "stk_dada",
+          "stockQtyPerUnit": 1,
+          "isActive": true,
+          "bomRef": [
+            { "invItemId": "stk_dada", "qty": 1 },
+            { "invItemId": "stk_tepung_bumbu", "qty": 0.08 }
+          ],
+          "prepComponents": [{ "label": "Dada Ori", "invItemId": "stk_dada", "qty": 1 }]
+        },
+        "item_paha_atas": {
+          "id": "item_paha_atas",
+          "sku": "AGK-ALC-02",
+          "categoryId": "cat_ayam",
+          "name": "Ayam Paha Atas",
+          "shortName": "Paha Atas",
+          "description": "Potongan paha atas lembut dan gurih sampai ke tulang.",
+          "basePrice": 17000,
+          "costHpp": 9200,
+          "itemType": "SINGLE",
+          "loyaltyCategory": "ALACARTE",
+          "spiceLevel": "ORIGINAL",
+          "stockItemId": "stk_paha_atas",
+          "stockQtyPerUnit": 1,
+          "isActive": true,
+          "bomRef": [{ "invItemId": "stk_paha_atas", "qty": 1 }],
+          "prepComponents": [{ "label": "Paha Atas", "invItemId": "stk_paha_atas", "qty": 1 }]
+        },
+        "item_paha_bawah": {
+          "id": "item_paha_bawah",
+          "sku": "AGK-ALC-03",
+          "categoryId": "cat_ayam",
+          "name": "Ayam Paha Bawah",
+          "shortName": "Paha Bawah",
+          "description": "Drumstick favorit keluarga dengan kerak renyah keemasan.",
+          "basePrice": 14000,
+          "costHpp": 7600,
+          "itemType": "SINGLE",
+          "loyaltyCategory": "ALACARTE",
+          "spiceLevel": "ORIGINAL",
+          "stockItemId": "stk_paha_bawah",
+          "stockQtyPerUnit": 1,
+          "isActive": true,
+          "bomRef": [{ "invItemId": "stk_paha_bawah", "qty": 1 }],
+          "prepComponents": [{ "label": "Paha Bawah", "invItemId": "stk_paha_bawah", "qty": 1 }]
+        },
+        "item_sayap": {
+          "id": "item_sayap",
+          "sku": "AGK-ALC-04",
+          "categoryId": "cat_ayam",
+          "name": "Ayam Sayap Crispy",
+          "shortName": "Sayap",
+          "description": "Sayap ayam krispi gurih cocok untuk camilan maupun lauk.",
+          "basePrice": 13000,
+          "costHpp": 6900,
+          "itemType": "SINGLE",
+          "loyaltyCategory": "ALACARTE",
+          "spiceLevel": "ORIGINAL",
+          "stockItemId": "stk_sayap",
+          "stockQtyPerUnit": 1,
+          "isActive": true,
+          "bomRef": [{ "invItemId": "stk_sayap", "qty": 1 }],
+          "prepComponents": [{ "label": "Sayap", "invItemId": "stk_sayap", "qty": 1 }]
+        },
+        "item_sambal": {
+          "id": "item_sambal",
+          "sku": "AGK-ADD-01",
+          "categoryId": "cat_sambal",
+          "name": "Extra Sambal Bawang",
+          "shortName": "Sambal Bawang",
+          "description": "Sambal bawang segar ulek dadakan dengan minyak panas.",
+          "basePrice": 5000,
+          "costHpp": 1800,
+          "itemType": "SINGLE",
+          "loyaltyCategory": "ADDON",
+          "spiceLevel": "EXTRA_PEDAS",
+          "stockItemId": "stk_sambal_bawang",
+          "stockQtyPerUnit": 1,
+          "isActive": true,
+          "isUpsell": true,
+          "bomRef": [{ "invItemId": "stk_sambal_bawang", "qty": 1 }],
+          "prepComponents": [{ "label": "Sambal Bawang", "invItemId": "stk_sambal_bawang", "qty": 1 }]
+        },
+        "item_nasi": {
+          "id": "item_nasi",
+          "sku": "AGK-SID-01",
+          "categoryId": "cat_sambal",
+          "name": "Nasi Putih Pulen",
+          "shortName": "Nasi Putih",
+          "description": "Nasi putih pandan wangi hangat.",
+          "basePrice": 6000,
+          "costHpp": 2200,
+          "itemType": "SINGLE",
+          "loyaltyCategory": "SIDE",
+          "stockItemId": "stk_nasi",
+          "stockQtyPerUnit": 1,
+          "isActive": true,
+          "bomRef": [{ "invItemId": "stk_nasi", "qty": 1 }],
+          "prepComponents": [{ "label": "Nasi Putih", "invItemId": "stk_nasi", "qty": 1 }]
+        },
+        "item_es_teh": {
+          "id": "item_es_teh",
+          "sku": "AGK-DRK-01",
+          "categoryId": "cat_minum",
+          "name": "Es Teh Manis Kerabat",
+          "shortName": "Es Teh",
+          "description": "Teh melati seduh segar dengan es kristal.",
+          "basePrice": 6000,
+          "costHpp": 1500,
+          "itemType": "SINGLE",
+          "loyaltyCategory": "DRINK",
+          "stockItemId": "stk_es_teh",
+          "stockQtyPerUnit": 1,
+          "isActive": true,
+          "isUpsell": true,
+          "bomRef": [{ "invItemId": "stk_es_teh", "qty": 1 }],
+          "prepComponents": [{ "label": "Es Teh", "invItemId": "stk_es_teh", "qty": 1 }]
+        },
+        "item_jeruk": {
+          "id": "item_jeruk",
+          "sku": "AGK-DRK-02",
+          "categoryId": "cat_minum",
+          "name": "Es Jeruk Peras",
+          "shortName": "Es Jeruk",
+          "description": "Jeruk nipis dan manis peras segar penghilang pedas.",
+          "basePrice": 9000,
+          "costHpp": 3200,
+          "itemType": "SINGLE",
+          "loyaltyCategory": "DRINK",
+          "stockItemId": "stk_es_jeruk",
+          "stockQtyPerUnit": 1,
+          "isActive": true,
+          "isUpsell": true,
+          "bomRef": [{ "invItemId": "stk_es_jeruk", "qty": 1 }],
+          "prepComponents": [{ "label": "Es Jeruk", "invItemId": "stk_es_jeruk", "qty": 1 }]
+        }
+      },
+      "discounts": {
+        "disc_hemat10": {
+          "id": "disc_hemat10",
+          "name": "Promo Kerabat 10%",
+          "code": "KERABAT10",
+          "description": "Diskon 10% untuk transaksi minimal Rp 50.000 (maks. Rp 20.000).",
+          "type": "PERCENT",
+          "value": 10,
+          "maxCap": 20000,
+          "scope": "ORDER",
+          "minSpend": 50000,
+          "requiresPin": false,
+          "stackable": false,
+          "active": true
+        },
+        "disc_weekend": {
+          "id": "disc_weekend",
+          "name": "Diskon Keluarga Rp 15rb",
+          "code": "KELUARGA15",
+          "description": "Potongan langsung Rp 15.000 untuk pembelian minimal Rp 100.000.",
+          "type": "FIXED",
+          "value": 15000,
+          "maxCap": 15000,
+          "scope": "ORDER",
+          "minSpend": 100000,
+          "requiresPin": false,
+          "stackable": false,
+          "active": true
+        },
+        "disc_vip25": {
+          "id": "disc_vip25",
+          "name": "VIP Partner 25%",
+          "code": "VIP25",
+          "description": "Diskon khusus partner / komunitas — wajib persetujuan Manager PIN.",
+          "type": "PERCENT",
+          "value": 25,
+          "maxCap": 50000,
+          "scope": "ORDER",
+          "minSpend": 75000,
+          "requiresPin": true,
+          "stackable": false,
+          "active": true
+        }
+      },
+      "members": {
+        "mem_budi": {
+          "id": "mem_budi",
+          "code": "KRB-0482",
+          "fullName": "Budi Santoso",
+          "phone": "081234567890",
+          "email": "budi@example.com",
+          "qrToken": "QR:AGK:KRB-0482",
+          "alaCarteStamps": 18,
+          "mealPkgStamps": 9,
+          "depositBalance": 125000,
+          "dailyScansToday": 1,
+          "lastScanDate": "2026-12-20",
+          "vouchers": [
+            {
+              "id": "vch_1",
+              "type": "MEAL_PKG_FREE",
+              "title": "Gratis 1 Paket Kerabat",
+              "code": "FREE-PKT-0482",
+              "earnedAt": 1766000000000,
+              "expiresAt": 1774000000000,
+              "isRedeemed": false
+            },
+            {
+              "id": "vch_2",
+              "type": "ALACARTE_FREE",
+              "title": "Gratis 1 Ayam À La Carte",
+              "code": "FREE-ALC-0482",
+              "earnedAt": 1765500000000,
+              "expiresAt": 1773500000000,
+              "isRedeemed": false
+            }
+          ],
+          "joinedAt": 1740000000000
+        },
+        "mem_siti": {
+          "id": "mem_siti",
+          "code": "KRB-0519",
+          "fullName": "Siti Rahma",
+          "phone": "081398765432",
+          "email": "siti@example.com",
+          "qrToken": "QR:AGK:KRB-0519",
+          "alaCarteStamps": 12,
+          "mealPkgStamps": 5,
+          "depositBalance": 60000,
+          "dailyScansToday": 2,
+          "lastScanDate": "2026-12-20",
+          "vouchers": [],
+          "joinedAt": 1745000000000
+        }
+      },
+      "staff": {
+        "stf_ahsan": {
+          "id": "stf_ahsan",
+          "name": "Ahsan Pratama",
+          "role": "SUPERADMIN",
+          "outletId": "agk-jkt-01",
+          "pin": "1111",
+          "qrBadge": "EMP:AGK:AHSAN",
+          "shiftLabel": "Pagi",
+          "isActive": true
+        },
+        "stf_rizky": {
+          "id": "stf_rizky",
+          "name": "Rizky Hidayat",
+          "role": "OUTLET_MANAGER",
+          "outletId": "agk-jkt-01",
+          "pin": "2222",
+          "qrBadge": "EMP:AGK:RIZKY",
+          "shiftLabel": "Pagi",
+          "isActive": true
+        },
+        "stf_nina": {
+          "id": "stf_nina",
+          "name": "Nina Kusuma",
+          "role": "CASHIER",
+          "outletId": "agk-jkt-01",
+          "pin": "3333",
+          "qrBadge": "EMP:AGK:NINA",
+          "shiftLabel": "Pagi",
+          "isActive": true
+        }
+      }
+    }
+  },
+  "outlets": {
+    "agk-jkt-01": {
+      "meta": {
+        "id": "agk-jkt-01",
+        "brandId": "ayam-goreng-kerabat",
+        "name": "Outlet #01 — Kemang Raya",
+        "code": "JKT-01",
+        "address": "Jl. Kemang Raya No. 48, Jakarta Selatan",
+        "phone": "021-7190088",
+        "isOnlineOrderOpen": true,
+        "openingHours": "09:00 – 22:00 WIB"
+      }
+    },
+    "agk-bdg-02": {
+      "meta": {
+        "id": "agk-bdg-02",
+        "brandId": "ayam-goreng-kerabat",
+        "name": "Outlet #02 — Dago Asri",
+        "code": "BDG-02",
+        "address": "Jl. Ir. H. Juanda No. 112, Bandung",
+        "phone": "022-2501122",
+        "isOnlineOrderOpen": true,
+        "openingHours": "10:00 – 22:00 WIB"
+      }
+    }
+  },
+  "demoPins": {
+    "SUPERADMIN": "1111",
+    "OUTLET_MANAGER": "2222",
+    "CASHIER": "3333"
+  }
+}

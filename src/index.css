@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-primary: #007A59;
+  --brand-primary-hover: #006147;
+  --brand-primary-soft: #E6F4EF;
+  --brand-primary-dark: #004B37;
+  --brand-accent: #C9241B;
+  --brand-accent-hover: #A61C15;
+  --brand-accent-soft: #FCEAE9;
+  --brand-surface: #FFFFFF;
+  --brand-canvas: #F4F7F5;
+  --brand-ink: #12211C;
+  --brand-muted: #536860;
+  --brand-border: #DCE5E0;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--brand-canvas);
+    color: var(--brand-ink);
+  }
+}
+
+/* Signature Bulgarian-inspired tricolor micro-accent stripe (White / Green / Red) */
+.tricolor-stripe {
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #f2f5f3 33.33%,
+    var(--brand-primary) 33.33%,
+    var(--brand-primary) 66.66%,
+    var(--brand-accent) 66.66%,
+    var(--brand-accent) 100%
+  );
+}
+
+.tricolor-stripe-vert {
+  width: 4px;
+  background: linear-gradient(
+    180deg,
+    #e9efec 0%,
+    #e9efec 33.33%,
+    var(--brand-primary) 33.33%,
+    var(--brand-primary) 66.66%,
+    var(--brand-accent) 66.66%,
+    var(--brand-accent) 100%
+  );
+}
+
+/* Custom crisp scrollbars for touch panels */
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(83, 104, 96, 0.28);
+  border-radius: 9999px;
+}
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(83, 104, 96, 0.45);
+}
+
+.kitchen-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+@keyframes pulse-urgent {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(214, 38, 18, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(214, 38, 18, 0);
+  }
+}
+
+.animate-pulse-urgent {
+  animation: pulse-urgent 2s infinite;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

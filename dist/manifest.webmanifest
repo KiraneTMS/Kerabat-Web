@@ -1,0 +1,17 @@
+{
+  "name": "Ayam Goreng Kerabat",
+  "short_name": "Kerabat OS",
+  "description": "Multi-tenant F&B operational ecosystem: Cashier POS, Kiosk/QR Menu, Kitchen CO Checklist, Admin ERP & Member Loyalty PWA",
+  "start_url": "/member",
+  "display": "standalone",
+  "background_color": "#F4F7F5",
+  "theme_color": "#007A59",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

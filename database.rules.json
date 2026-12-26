@@ -1,0 +1,136 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "brands": {
+      "$brandId": {
+        "config": {
+          ".read": true,
+          ".write": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER') && auth.token.brandId === $brandId"
+        },
+        "categories": {
+          ".read": true,
+          ".write": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER') && auth.token.brandId === $brandId"
+        },
+        "menuItems": {
+          ".read": true,
+          ".write": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER') && auth.token.brandId === $brandId"
+        },
+        "discounts": {
+          ".read": true,
+          ".write": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || auth.token.role === 'OUTLET_MANAGER') && auth.token.brandId === $brandId"
+        },
+        "members": {
+          ".read": "auth != null",
+          "$memberId": {
+            ".read": true,
+            ".write": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || auth.token.role === 'OUTLET_MANAGER' || auth.token.role === 'CASHIER' || auth.uid === $memberId)",
+            ".validate": "newData.hasChildren(['code', 'fullName', 'phone', 'alaCarteStamps', 'mealPkgStamps', 'depositBalance'])",
+            "alaCarteStamps": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "mealPkgStamps": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "depositBalance": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            }
+          }
+        },
+        "staff": {
+          ".read": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || auth.token.role === 'OUTLET_MANAGER')",
+          ".write": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')"
+        }
+      }
+    },
+
+    "outlets": {
+      "$outletId": {
+        "meta": {
+          ".read": true,
+          ".write": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || (auth.token.role === 'OUTLET_MANAGER' && auth.token.outletId === $outletId))"
+        },
+        "stock": {
+          ".read": true,
+          "$invItemId": {
+            ".write": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || auth.token.role === 'KIOSK' || auth.token.role === 'CUSTOMER')",
+            ".validate": "newData.hasChildren(['onHandQty', 'warmerReadyQty', 'reservedQty', 'updatedAt'])",
+            "onHandQty": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "warmerReadyQty": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "reservedQty": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().child('onHandQty').val()"
+            }
+          }
+        },
+        "reservations": {
+          ".read": "auth != null",
+          "$resId": {
+            ".write": "auth != null",
+            ".validate": "newData.hasChildren(['invItemId', 'sessionId', 'qty', 'expiresAt']) && newData.child('qty').val() > 0"
+          }
+        },
+        "batches": {
+          ".read": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')",
+          ".write": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')"
+        },
+        "orders": {
+          ".read": "auth != null",
+          ".indexOn": ["orderStatus", "paymentStatus", "memberId", "createdAt"],
+          "$orderId": {
+            ".write": "auth != null",
+            ".validate": "newData.hasChildren(['orderNumber', 'queueNumber', 'channel', 'paymentStatus', 'orderStatus', 'createdAt'])"
+          }
+        },
+        "tickets": {
+          ".read": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')",
+          "$orderId": {
+            ".write": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')",
+            ".validate": "newData.hasChildren(['slaStatus', 'startedAt', 'checks'])"
+          }
+        },
+        "shifts": {
+          ".read": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')",
+          ".write": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')"
+        },
+        "attendance": {
+          ".read": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')",
+          ".write": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')"
+        },
+        "deposits": {
+          ".read": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')",
+          ".write": "auth != null && (auth.token.outletId === $outletId || auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER')"
+        },
+        "purchasing": {
+          ".read": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || (auth.token.role === 'OUTLET_MANAGER' && auth.token.outletId === $outletId))",
+          ".write": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || (auth.token.role === 'OUTLET_MANAGER' && auth.token.outletId === $outletId))"
+        },
+        "assets": {
+          ".read": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || (auth.token.role === 'OUTLET_MANAGER' && auth.token.outletId === $outletId))",
+          ".write": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || (auth.token.role === 'OUTLET_MANAGER' && auth.token.outletId === $outletId))"
+        },
+        "finance": {
+          ".read": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || (auth.token.role === 'OUTLET_MANAGER' && auth.token.outletId === $outletId))",
+          ".write": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || (auth.token.role === 'OUTLET_MANAGER' && auth.token.outletId === $outletId))"
+        }
+      }
+    },
+
+    "auditLogs": {
+      "$brandId": {
+        "$outletId": {
+          ".read": "auth != null && (auth.token.role === 'SUPERADMIN' || auth.token.role === 'OWNER' || (auth.token.role === 'OUTLET_MANAGER' && auth.token.outletId === $outletId))",
+          ".indexOn": ["type", "createdAt", "actorId"],
+          "$logId": {
+            ".write": "auth != null && !data.exists()",
+            ".validate": "newData.hasChildren(['type', 'actorId', 'createdAt'])"
+          }
+        }
+      }
+    }
+  }
+}
