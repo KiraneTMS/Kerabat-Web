@@ -30,8 +30,8 @@ export default async function handler(req: Req, res: Res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const body = req.body || {};
-  const apiKey = process.env.BITESHIP_API_KEY;
-  const couriers = body.couriers || 'gojek,grab,lalamove';
+  const apiKey = (process.env.BITESHIP_API_KEY || '').trim();
+  const couriers = (body.couriers || 'gojek,grab,lalamove').trim();
 
   // Graceful mock mode when BITESHIP_API_KEY is not configured yet on Vercel
   if (!apiKey) {
@@ -70,29 +70,61 @@ export default async function handler(req: Req, res: Res) {
     });
   }
 
+  const isValidCoord = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isFinite(v);
+  const isValidPostal = (v: unknown): v is number => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 10000 && n <= 99999;
+  };
+
+  const hasOriginCoords = isValidCoord(body.originLat) && isValidCoord(body.originLng);
+  const hasDestCoords = isValidCoord(body.destinationLat) && isValidCoord(body.destinationLng);
+  const hasOriginPostal = isValidPostal(body.originPostalCode);
+  const hasDestPostal = isValidPostal(body.destinationPostalCode);
+
+  const requestedCouriers = couriers.split(',').map((c) => c.trim().toLowerCase());
+  const needsCoords = requestedCouriers.some((c) => c === 'gojek' || c === 'grab' || c === 'lalamove');
+
+  if (!hasOriginCoords && !hasOriginPostal) {
+    return res.status(400).json({ error: 'Koordinat atau kode pos outlet asal belum diatur.' });
+  }
+  if (!hasDestCoords && !hasDestPostal) {
+    return res.status(400).json({ error: 'Pin koordinat atau kode pos tujuan wajib diisi.' });
+  }
+  if (needsCoords && (!hasOriginCoords || !hasDestCoords)) {
+    return res.status(400).json({
+      error: 'Kurir instant (GoSend/GrabExpress/Lalamove) membutuhkan koordinat latitude & longitude asal dan tujuan.',
+    });
+  }
+
+  const environment = apiKey.startsWith('biteship_test') ? 'sandbox' : 'production';
+
   try {
     const payload: Record<string, unknown> = {
       couriers,
-      items: (body.items || []).map((it) => ({
+      items: (body.items?.length
+        ? body.items
+        : [{ name: 'Ayam Goreng Kerabat Order', value: 25000, quantity: 1, weight: 500 }]
+      ).map((it) => ({
         name: it.name,
         description: 'Ayam Goreng Kerabat Order',
         value: Math.max(1000, Math.round(it.value || 10000)),
         quantity: Math.max(1, it.quantity || 1),
-        weight: Math.max(100, it.weight || 500),
+        weight: Math.max(100, Math.round(it.weight || 500)),
       })),
     };
 
-    if (body.originLat && body.originLng) {
+    if (hasOriginCoords) {
       payload.origin_latitude = body.originLat;
       payload.origin_longitude = body.originLng;
-    } else if (body.originPostalCode) {
+    } else if (hasOriginPostal) {
       payload.origin_postal_code = Number(body.originPostalCode);
     }
 
-    if (body.destinationLat && body.destinationLng) {
+    if (hasDestCoords) {
       payload.destination_latitude = body.destinationLat;
       payload.destination_longitude = body.destinationLng;
-    } else if (body.destinationPostalCode) {
+    } else if (hasDestPostal) {
       payload.destination_postal_code = Number(body.destinationPostalCode);
     }
 
@@ -107,11 +139,15 @@ export default async function handler(req: Req, res: Res) {
 
     const data = await r.json();
     if (!r.ok) {
-      return res.status(r.status).json({ error: data?.error || 'Biteship rates request failed', raw: data });
+      return res.status(r.status).json({
+        error: data?.error || data?.message || 'Biteship rates request failed',
+        raw: data,
+      });
     }
 
     return res.status(200).json({
       mode: 'live',
+      environment,
       pricing: data.pricing || [],
     });
   } catch (err) {

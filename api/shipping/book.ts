@@ -44,7 +44,7 @@ export default async function handler(req: Req, res: Res) {
     return res.status(400).json({ error: 'Missing required booking fields.' });
   }
 
-  const apiKey = process.env.BITESHIP_API_KEY;
+  const apiKey = (process.env.BITESHIP_API_KEY || '').trim();
 
   if (!apiKey) {
     const fakeId = `MOCK-BTS-${Date.now().toString(36).toUpperCase()}`;
@@ -53,23 +53,52 @@ export default async function handler(req: Req, res: Res) {
       biteshipOrderId: fakeId,
       waybillId: `GK-${Math.floor(100000 + Math.random() * 899999)}`,
       status: 'WAITING_DRIVER',
-      courier: `${b.courierCompany.toUpperCase()} ${b.courierType.toUpperCase()}`,
+      courier: `${(b.courierCompany || 'gojek').toUpperCase()} ${(b.courierType || 'instant').toUpperCase()}`,
       trackingUrl: `https://biteship.com/track/${fakeId}`,
     });
   }
 
+  const normalizePhone = (phone?: string) => (phone || '').replace(/[^\d+]/g, '');
+  const isValidCoord = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isFinite(v);
+  const isValidPostal = (v: unknown): v is number => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 10000 && n <= 99999;
+  };
+
+  const courierCompany = (b.courierCompany || 'gojek').toLowerCase();
+  const courierType = (b.courierType || 'instant').toLowerCase();
+  const isInstant =
+    courierCompany === 'gojek' ||
+    courierCompany === 'grab' ||
+    courierCompany === 'lalamove' ||
+    courierType === 'instant' ||
+    courierType === 'same_day';
+
+  const hasOriginCoords = isValidCoord(b.originLat) && isValidCoord(b.originLng);
+  const hasDestCoords = isValidCoord(b.destinationLat) && isValidCoord(b.destinationLng);
+
+  if (isInstant && (!hasOriginCoords || !hasDestCoords)) {
+    return res.status(400).json({
+      error: 'Koordinat asal (outlet) dan tujuan (pelanggan) wajib ada untuk booking kurir instant Biteship.',
+    });
+  }
+
+  const environment = apiKey.startsWith('biteship_test') ? 'sandbox' : 'production';
+
   try {
     const payload: Record<string, unknown> = {
+      reference_id: b.referenceId,
       shipper_contact_name: b.originContactName,
-      shipper_contact_phone: b.originContactPhone,
+      shipper_contact_phone: normalizePhone(b.originContactPhone),
       origin_contact_name: b.originContactName,
-      origin_contact_phone: b.originContactPhone,
+      origin_contact_phone: normalizePhone(b.originContactPhone),
       origin_address: b.originAddress,
       destination_contact_name: b.destinationContactName,
-      destination_contact_phone: b.destinationContactPhone,
+      destination_contact_phone: normalizePhone(b.destinationContactPhone),
       destination_address: b.destinationAddress,
-      courier_company: b.courierCompany || 'gojek',
-      courier_type: b.courierType || 'instant',
+      courier_company: courierCompany,
+      courier_type: courierType,
       delivery_type: 'now',
       order_note: b.orderNote || `${b.outletId}:${b.referenceId}`,
       metadata: {
@@ -81,22 +110,24 @@ export default async function handler(req: Req, res: Res) {
         description: 'Ayam Goreng Kerabat',
         value: Math.max(1000, Math.round(it.value || 10000)),
         quantity: Math.max(1, it.quantity || 1),
-        weight: Math.max(100, it.weight || 500),
+        weight: Math.max(100, Math.round(it.weight || 500)),
       })),
     };
 
-    if (b.originLat && b.originLng) {
+    if (hasOriginCoords) {
       payload.origin_coordinate = { latitude: b.originLat, longitude: b.originLng };
-    } else if (b.originPostalCode) {
+    }
+    if (isValidPostal(b.originPostalCode)) {
       payload.origin_postal_code = Number(b.originPostalCode);
     }
 
-    if (b.destinationLat && b.destinationLng) {
+    if (hasDestCoords) {
       payload.destination_coordinate = {
         latitude: b.destinationLat,
         longitude: b.destinationLng,
       };
-    } else if (b.destinationPostalCode) {
+    }
+    if (isValidPostal(b.destinationPostalCode)) {
       payload.destination_postal_code = Number(b.destinationPostalCode);
     }
 
@@ -111,15 +142,19 @@ export default async function handler(req: Req, res: Res) {
 
     const data = await r.json();
     if (!r.ok) {
-      return res.status(r.status).json({ error: data?.error || 'Biteship booking failed', raw: data });
+      return res.status(r.status).json({
+        error: data?.error || data?.message || 'Biteship booking failed',
+        raw: data,
+      });
     }
 
     return res.status(200).json({
       mode: 'live',
+      environment,
       biteshipOrderId: data.id,
-      waybillId: data.courier?.waybill_id || data.id,
+      waybillId: data.courier?.waybill_id || data.courier?.tracking_id || data.id,
       status: 'WAITING_DRIVER',
-      courier: `${(data.courier?.company || b.courierCompany).toUpperCase()} ${(data.courier?.type || b.courierType).toUpperCase()}`,
+      courier: `${(data.courier?.company || courierCompany).toUpperCase()} ${(data.courier?.type || courierType).toUpperCase()}`,
       trackingUrl: data.courier?.link || '',
       driverName: data.courier?.driver_name || undefined,
       driverPhone: data.courier?.driver_phone || undefined,

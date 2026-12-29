@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useEcosystem } from '../../context/EcosystemContext';
 import { AdminPageHeader, StatCard } from './AdminShared';
+import { parseCoordsFromMapUrl } from '../../lib/shipping/biteship';
 import type { OutletMeta } from '../../types/schema';
 
 type BranchForm = {
@@ -28,6 +29,8 @@ type BranchForm = {
   district: string;
   postalCode: string;
   mapUrl: string;
+  lat: string;
+  lng: string;
   phone: string;
   whatsapp: string;
   email: string;
@@ -48,6 +51,8 @@ const EMPTY_FORM: BranchForm = {
   district: '',
   postalCode: '',
   mapUrl: '',
+  lat: '',
+  lng: '',
   phone: '',
   whatsapp: '',
   email: '',
@@ -98,6 +103,8 @@ export const AdminOutletsManager: React.FC = () => {
       district: meta.district || '',
       postalCode: meta.postalCode || '',
       mapUrl: meta.mapUrl || '',
+      lat: typeof meta.lat === 'number' && Number.isFinite(meta.lat) ? String(meta.lat) : '',
+      lng: typeof meta.lng === 'number' && Number.isFinite(meta.lng) ? String(meta.lng) : '',
       phone: meta.phone || '',
       whatsapp: meta.whatsapp || '',
       email: meta.email || '',
@@ -119,6 +126,9 @@ export const AdminOutletsManager: React.FC = () => {
       return;
     }
 
+    const parsedLat = form.lat.trim() !== '' ? Number(form.lat) : undefined;
+    const parsedLng = form.lng.trim() !== '' ? Number(form.lng) : undefined;
+
     const payload = {
       name: form.name.trim(),
       code: form.code.trim().toUpperCase(),
@@ -127,6 +137,8 @@ export const AdminOutletsManager: React.FC = () => {
       district: form.district.trim(),
       postalCode: form.postalCode.trim(),
       mapUrl: form.mapUrl.trim(),
+      lat: parsedLat !== undefined && Number.isFinite(parsedLat) ? parsedLat : undefined,
+      lng: parsedLng !== undefined && Number.isFinite(parsedLng) ? parsedLng : undefined,
       phone: form.phone.trim(),
       whatsapp: form.whatsapp.trim(),
       email: form.email.trim(),
@@ -395,14 +407,46 @@ export const AdminOutletsManager: React.FC = () => {
                   </label>
                 </div>
                 <label className="block space-y-1">
-                  <span className="font-bold text-brand-muted">Google Maps URL (Opsional)</span>
+                  <span className="font-bold text-brand-muted">Google Maps URL (auto-isi koordinat)</span>
                   <input
                     value={form.mapUrl}
-                    onChange={(e) => setForm({ ...form, mapUrl: e.target.value })}
-                    placeholder="https://maps.google.com/?q=..."
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const parsed = parseCoordsFromMapUrl(val);
+                      setForm({
+                        ...form,
+                        mapUrl: val,
+                        ...(parsed ? { lat: String(parsed.lat), lng: String(parsed.lng) } : {}),
+                      });
+                    }}
+                    placeholder="https://maps.google.com/?q=-6.2615,106.8106"
                     className="w-full rounded-xl border border-brand-border bg-white px-3 py-2 outline-none focus:border-brand-primary"
                   />
                 </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1">
+                    <span className="font-bold text-brand-muted">Latitude (Biteship Instant)</span>
+                    <input
+                      type="number"
+                      step="any"
+                      value={form.lat}
+                      onChange={(e) => setForm({ ...form, lat: e.target.value })}
+                      placeholder="-6.2615"
+                      className="w-full rounded-xl border border-brand-border bg-white px-3 py-2 font-mono outline-none focus:border-brand-primary"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-brand-muted">Longitude (Biteship Instant)</span>
+                    <input
+                      type="number"
+                      step="any"
+                      value={form.lng}
+                      onChange={(e) => setForm({ ...form, lng: e.target.value })}
+                      placeholder="106.8106"
+                      className="w-full rounded-xl border border-brand-border bg-white px-3 py-2 font-mono outline-none focus:border-brand-primary"
+                    />
+                  </label>
+                </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">

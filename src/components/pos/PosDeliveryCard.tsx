@@ -75,12 +75,16 @@ export const PosDeliveryCard: React.FC<{ order: Order }> = ({ order }) => {
             className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
               status === 'DELIVERED'
                 ? 'bg-brand-primary text-white'
-                : status === 'ON_THE_WAY'
-                  ? 'bg-amber-400 text-amber-950'
-                  : 'bg-brand-primary-soft text-brand-primary'
+                : status === 'CANCELLED'
+                  ? 'bg-brand-accent text-white'
+                  : status === 'ON_THE_WAY'
+                    ? 'bg-amber-400 text-amber-950'
+                    : 'bg-brand-primary-soft text-brand-primary'
             }`}
           >
-            {STATUS_STEPS.find((s) => s.id === status)?.label || status}
+            {status === 'CANCELLED'
+              ? 'Dibatalkan'
+              : STATUS_STEPS.find((s) => s.id === status)?.label || status}
           </span>
           {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </span>
@@ -175,11 +179,20 @@ export const PosDeliveryCard: React.FC<{ order: Order }> = ({ order }) => {
             {saving ? 'Menyimpan...' : 'Simpan Info Driver & Sync Customer'}
           </button>
 
-          {order.delivery?.waybillId ? (
+          {order.delivery?.bookingError && !order.delivery?.waybillId && (
+            <p className="rounded-lg bg-brand-accent-soft px-2.5 py-1.5 text-[10px] font-semibold text-brand-accent">
+              Booking gagal: {order.delivery.bookingError}
+            </p>
+          )}
+          {order.delivery?.waybillId && order.delivery.status !== 'CANCELLED' ? (
             <div className="flex items-center justify-between rounded-lg bg-white border border-brand-border px-2.5 py-1.5 text-[10px]">
               <span className="font-mono font-bold text-brand-ink truncate">
                 AWB: {order.delivery.waybillId}
-                {order.delivery.bookingMode === 'mock' ? ' (mock)' : ''}
+                {order.delivery.bookingMode === 'mock'
+                  ? ' (mock)'
+                  : order.delivery.environment === 'sandbox'
+                    ? ' (sandbox)'
+                    : ''}
               </span>
               {order.delivery.trackingUrl && (
                 <a
@@ -199,6 +212,8 @@ export const PosDeliveryCard: React.FC<{ order: Order }> = ({ order }) => {
               onClick={async () => {
                 setBooking(true);
                 try {
+                  const courierCompany = order.delivery?.courierCode || 'gojek';
+                  const courierType = order.delivery?.courierServiceCode || 'instant';
                   const res = await bookBiteshipOrder({
                     referenceId: order.id,
                     outletId: order.outletId,
@@ -207,11 +222,15 @@ export const PosDeliveryCard: React.FC<{ order: Order }> = ({ order }) => {
                     originAddress: outlet.meta.address,
                     originLat: outlet.meta.lat,
                     originLng: outlet.meta.lng,
+                    originPostalCode: outlet.meta.postalCode ? Number(outlet.meta.postalCode) : undefined,
                     destinationContactName: order.customerName || 'Pelanggan',
                     destinationContactPhone: order.customerPhone || '081200000000',
                     destinationAddress: order.customerLocation || outlet.meta.address,
-                    courierCompany: 'gojek',
-                    courierType: 'instant',
+                    destinationLat: order.delivery?.destinationLat,
+                    destinationLng: order.delivery?.destinationLng,
+                    destinationPostalCode: order.delivery?.destinationPostalCode,
+                    courierCompany,
+                    courierType,
                     items: order.items.map((it) => ({
                       name: it.shortName,
                       value: it.originalPrice,
@@ -225,19 +244,31 @@ export const PosDeliveryCard: React.FC<{ order: Order }> = ({ order }) => {
                       ...order.delivery,
                       status: 'WAITING_DRIVER',
                       courier: res.courier,
+                      courierCode: courierCompany,
+                      courierServiceCode: courierType,
                       biteshipOrderId: res.biteshipOrderId,
                       waybillId: res.waybillId,
                       trackingUrl: res.trackingUrl,
                       bookingMode: res.mode,
+                      environment: res.environment,
+                      bookingError: undefined,
+                      driverName: res.driverName,
+                      driverPhone: res.driverPhone,
+                      vehiclePlate: res.vehiclePlate,
                       updatedAt: Date.now(),
                     },
                     order.outletId
                   );
                   pushToast(
-                    res.mode === 'live' ? 'GoSend dibooking via Biteship!' : 'Booking mock dibuat',
+                    res.mode === 'live'
+                      ? `${res.courier} dibooking (${res.environment || 'live'})!`
+                      : 'Booking mock dibuat',
                     'success',
                     `AWB: ${res.waybillId}`
                   );
+                } catch (err) {
+                  const msg = err instanceof Error ? err.message : 'Gagal booking kurir Biteship';
+                  pushToast('Booking Biteship gagal', 'error', msg);
                 } finally {
                   setBooking(false);
                 }
@@ -245,7 +276,7 @@ export const PosDeliveryCard: React.FC<{ order: Order }> = ({ order }) => {
               className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-brand-primary bg-white py-2 text-[11px] font-extrabold text-brand-primary hover:bg-brand-primary-soft disabled:opacity-50"
             >
               <Bike className="h-3.5 w-3.5" />
-              {booking ? 'Booking...' : 'Book GoSend (Biteship API)'}
+              {booking ? 'Booking...' : order.delivery?.status === 'CANCELLED' ? 'Book Ulang (Biteship API)' : 'Book Kurir (Biteship API)'}
             </button>
           )}
         </div>

@@ -6,7 +6,7 @@ export type PaymentStatus = 'unpaid' | 'pending' | 'paid' | 'voided' | 'refunded
 export type PaymentMethod = 'CASH' | 'QRIS' | 'EWALLET' | 'CARD' | 'DEPOSIT' | 'GOFOOD' | 'GRABFOOD' | 'SHOPEEFOOD';
 export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 export type SlaStatus = 'green' | 'yellow' | 'red';
-export type DeliveryStatus = 'WAITING_DRIVER' | 'PICKING_UP' | 'ON_THE_WAY' | 'DELIVERED';
+export type DeliveryStatus = 'WAITING_DRIVER' | 'PICKING_UP' | 'ON_THE_WAY' | 'DELIVERED' | 'CANCELLED';
 export type LoyaltyCategory = 'ALACARTE' | 'MEAL_PACKAGE' | 'SIDE' | 'DRINK' | 'ADDON';
 export type SpiceLevel = 'ORIGINAL' | 'PEDAS' | 'EXTRA_PEDAS' | 'NONE';
 
@@ -375,10 +375,16 @@ export interface OrderDeliveryInfo {
   courierCode?: string;
   courierServiceCode?: string;
   shippingFee?: number;
+  actualShippingPrice?: number;
+  destinationLat?: number;
+  destinationLng?: number;
+  destinationPostalCode?: number;
   biteshipOrderId?: string;
   waybillId?: string;
   trackingUrl?: string;
   bookingMode?: 'live' | 'mock';
+  environment?: 'sandbox' | 'production';
+  bookingError?: string;
   etaMinutes?: number;
   notes?: string;
   updatedAt: number;

@@ -28,10 +28,11 @@ export const CustomerOrderTracker: React.FC<{
 }> = ({ order, branch, onDismiss }) => {
   const isDelivery = order.fulfillmentType === 'DELIVERY' || Boolean(order.delivery);
   const deliveryStatus: DeliveryStatus = order.delivery?.status || 'WAITING_DRIVER';
+  const isCancelled = deliveryStatus === 'CANCELLED';
   const deliveryStepIdx = DELIVERY_STEPS.findIndex((s) => s.id === deliveryStatus);
   const isDelivered = deliveryStatus === 'DELIVERED' || order.orderStatus === 'completed';
 
-  const driverName = order.delivery?.driverName || 'Menunggu Driver (Placeholder)';
+  const driverName = order.delivery?.driverName || (isCancelled ? 'Pengiriman Dibatalkan' : 'Menunggu Driver');
   const driverCourier = order.delivery?.courier || 'Akan segera ditugaskan';
   const driverPlate = order.delivery?.vehiclePlate || '—';
   const driverPhone = order.delivery?.driverPhone || '';
@@ -102,25 +103,32 @@ export const CustomerOrderTracker: React.FC<{
             </div>
 
             {/* Delivery Timeline */}
-            <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold">
-              {DELIVERY_STEPS.map((s, idx) => {
-                const done = deliveryStepIdx >= idx;
-                return (
-                  <div
-                    key={s.id}
-                    className={`rounded-lg px-1 py-2 transition ${
-                      done
-                        ? idx === deliveryStepIdx
-                          ? 'bg-brand-primary text-white shadow-sm'
-                          : 'bg-brand-primary-soft text-brand-primary'
-                        : 'bg-white/80 text-brand-muted'
-                    }`}
-                  >
-                    {s.label}
-                  </div>
-                );
-              })}
-            </div>
+            {isCancelled ? (
+              <div className="rounded-xl border border-brand-accent/40 bg-brand-accent-soft px-3 py-2.5 text-[11px] font-bold text-brand-accent">
+                Pengiriman kurir dibatalkan atau tidak ditemukan driver. Silakan hubungi outlet untuk pengantaran ulang.
+                {order.delivery?.notes ? ` (${order.delivery.notes})` : ''}
+              </div>
+            ) : (
+              <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold">
+                {DELIVERY_STEPS.map((s, idx) => {
+                  const done = deliveryStepIdx >= idx;
+                  return (
+                    <div
+                      key={s.id}
+                      className={`rounded-lg px-1 py-2 transition ${
+                        done
+                          ? idx === deliveryStepIdx
+                            ? 'bg-brand-primary text-white shadow-sm'
+                            : 'bg-brand-primary-soft text-brand-primary'
+                          : 'bg-white/80 text-brand-muted'
+                      }`}
+                    >
+                      {s.label}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Driver Info Card */}
             <div className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 border border-brand-border/80">

@@ -40,6 +40,7 @@ import { CustomerOrderTracker } from '../components/menu/CustomerOrderTracker';
 import {
   fetchBiteshipRates,
   bookBiteshipOrder,
+  parseCoordsFromMapUrl,
   type ShippingRateQuote,
 } from '../lib/shipping/biteship';
 import { formatRupiah, generateId } from '../lib/format';
@@ -69,6 +70,7 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
     reserveStock,
     releaseSessionReservations,
     placeOrder,
+    updateOrderDelivery,
     pushToast,
   } = useEcosystem();
 
@@ -107,10 +109,15 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerLocation, setCustomerLocation] = useState('');
   const [customerPostal, setCustomerPostal] = useState('');
+  const [customerLat, setCustomerLat] = useState('');
+  const [customerLng, setCustomerLng] = useState('');
+  const [customerMapLink, setCustomerMapLink] = useState('');
+  const [gpsLoading, setGpsLoading] = useState(false);
 
   // Biteship instant courier quotes (GoSend / GrabExpress / Lalamove)
   const [rates, setRates] = useState<ShippingRateQuote[]>([]);
   const [ratesMode, setRatesMode] = useState<'live' | 'mock'>('mock');
+  const [ratesEnv, setRatesEnv] = useState<'sandbox' | 'production' | undefined>(undefined);
   const [ratesLoading, setRatesLoading] = useState(false);
   const [selectedRate, setSelectedRate] = useState<ShippingRateQuote | null>(null);
 
@@ -170,7 +177,11 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
     setCustomerEmail('');
     setCustomerLocation('');
     setCustomerPostal('');
+    setCustomerLat('');
+    setCustomerLng('');
+    setCustomerMapLink('');
     setRates([]);
+    setRatesEnv(undefined);
     setSelectedRate(null);
     setCartOpen(false);
     setCheckoutStep('CART');
@@ -435,6 +446,35 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
   const grandTotal = net + tax + shippingFee;
   const cartCount = cart.reduce((a, i) => a + i.qty, 0);
 
+  const parsedDestLat = customerLat.trim() !== '' ? Number(customerLat) : undefined;
+  const parsedDestLng = customerLng.trim() !== '' ? Number(customerLng) : undefined;
+  const hasDestCoords =
+    parsedDestLat !== undefined &&
+    Number.isFinite(parsedDestLat) &&
+    parsedDestLng !== undefined &&
+    Number.isFinite(parsedDestLng);
+
+  const handleUseGps = () => {
+    if (!navigator.geolocation) {
+      pushToast('GPS tidak didukung browser', 'warning', 'Tempel link Google Maps atau isi koordinat manual.');
+      return;
+    }
+    setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCustomerLat(pos.coords.latitude.toFixed(6));
+        setCustomerLng(pos.coords.longitude.toFixed(6));
+        setGpsLoading(false);
+        pushToast('Lokasi GPS berhasil diambil', 'success', `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`);
+      },
+      (err) => {
+        setGpsLoading(false);
+        pushToast('Gagal mengambil GPS', 'warning', err.message || 'Izinkan akses lokasi atau tempel link Maps.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
   const handleLoadRates = async () => {
     setRatesLoading(true);
     try {
@@ -442,6 +482,8 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
         originLat: outlet.meta.lat,
         originLng: outlet.meta.lng,
         originPostalCode: outlet.meta.postalCode ? Number(outlet.meta.postalCode) : undefined,
+        destinationLat: hasDestCoords ? parsedDestLat : undefined,
+        destinationLng: hasDestCoords ? parsedDestLng : undefined,
         destinationPostalCode: customerPostal ? Number(customerPostal) : undefined,
         couriers: 'gojek,grab,lalamove',
         items: cart.map((c) => ({
@@ -453,13 +495,29 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
       });
       setRates(resp.pricing);
       setRatesMode(resp.mode);
-      if (resp.pricing.length > 0 && !selectedRate) {
-        setSelectedRate(resp.pricing[0]);
+      setRatesEnv(resp.environment);
+      if (resp.pricing.length > 0) {
+        const stillExists =
+          selectedRate &&
+          resp.pricing.some(
+            (r) =>
+              r.courier_code === selectedRate.courier_code &&
+              r.courier_service_code === selectedRate.courier_service_code
+          );
+        if (!stillExists) setSelectedRate(resp.pricing[0]);
       }
       pushToast(
-        resp.mode === 'live' ? 'Ongkir Biteship live dimuat' : 'Ongkir preview (mock) dimuat',
+        resp.mode === 'live'
+          ? `Ongkir Biteship (${resp.environment || 'live'}) dimuat`
+          : 'Ongkir preview (mock) dimuat',
         'info',
         `${resp.pricing.length} layanan kurir tersedia`
+      );
+    } catch (err) {
+      pushToast(
+        'Gagal memuat ongkir Biteship',
+        'error',
+        err instanceof Error ? err.message : 'Periksa koordinat & koneksi.'
       );
     } finally {
       setRatesLoading(false);
@@ -492,59 +550,37 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
     setSubmitting(true);
     try {
       const branchSnapshot = { ...outlet.meta };
-      let initialDelivery = undefined;
       const isDeliveryOrder = mode === 'online' && fulfillment === 'DELIVERY';
+      const chosen = isDeliveryOrder
+        ? selectedRate || {
+            courier_name: 'GoSend',
+            courier_code: 'gojek',
+            courier_service_name: 'Instant',
+            courier_service_code: 'instant',
+            duration: '1 – 2 jam',
+            price: shippingFee,
+            type: 'instant',
+          }
+        : undefined;
 
-      if (isDeliveryOrder) {
-        const chosen = selectedRate || {
-          courier_name: 'GoSend',
-          courier_code: 'gojek',
-          courier_service_name: 'Instant',
-          courier_service_code: 'instant',
-          duration: '1 – 2 jam',
-          price: shippingFee,
-          type: 'instant',
-        };
-        const booked = await bookBiteshipOrder({
-          referenceId: `ORD-${Date.now().toString(36).toUpperCase()}`,
-          outletId: outlet.meta.id,
-          originContactName: outlet.meta.name,
-          originContactPhone: outlet.meta.phone || '081100000000',
-          originAddress: outlet.meta.address,
-          originLat: outlet.meta.lat,
-          originLng: outlet.meta.lng,
-          originPostalCode: outlet.meta.postalCode ? Number(outlet.meta.postalCode) : undefined,
-          destinationContactName: finalName,
-          destinationContactPhone: finalPhone,
-          destinationAddress: finalLocation,
-          destinationPostalCode: customerPostal ? Number(customerPostal) : undefined,
-          courierCompany: chosen.courier_code,
-          courierType: chosen.courier_service_code,
-          items: cart.map((c) => ({
-            name: c.shortName,
-            value: c.originalPrice,
-            quantity: c.qty,
-            weight: 450,
-          })),
-        });
-        initialDelivery = {
-          status: 'WAITING_DRIVER' as const,
-          courier: booked.courier,
-          courierCode: chosen.courier_code,
-          courierServiceCode: chosen.courier_service_code,
-          shippingFee,
-          biteshipOrderId: booked.biteshipOrderId,
-          waybillId: booked.waybillId,
-          trackingUrl: booked.trackingUrl,
-          bookingMode: booked.mode,
-          driverName: booked.driverName,
-          driverPhone: booked.driverPhone,
-          vehiclePlate: booked.vehiclePlate,
-          updatedAt: Date.now(),
-        };
-      }
+      const destPostalNum = customerPostal ? Number(customerPostal) : undefined;
+      const initialDelivery = isDeliveryOrder && chosen
+        ? {
+            status: 'WAITING_DRIVER' as const,
+            courier: `${chosen.courier_name} ${chosen.courier_service_name}`,
+            courierCode: chosen.courier_code,
+            courierServiceCode: chosen.courier_service_code,
+            shippingFee,
+            destinationLat: hasDestCoords ? parsedDestLat : undefined,
+            destinationLng: hasDestCoords ? parsedDestLng : undefined,
+            destinationPostalCode:
+              destPostalNum && Number.isInteger(destPostalNum) ? destPostalNum : undefined,
+            updatedAt: Date.now(),
+          }
+        : undefined;
 
-      const order = await placeOrder({
+      // 1) Create the Firebase/local order FIRST so we have the real order.id for Biteship metadata & webhooks
+      let order = await placeOrder({
         channel: mode === 'kiosk' ? 'TABLE_QR' : 'ONLINE',
         fulfillmentType: fulfillment,
         tableNumber: mode === 'kiosk' ? tableNumber : undefined,
@@ -562,6 +598,68 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
         sessionId: sessionIdRef.current,
         queueOfflineIfNeeded: false,
       });
+
+      // 2) Book courier via Biteship using the REAL order.id so webhooks patch the exact RTDB node
+      if (isDeliveryOrder && chosen && initialDelivery) {
+        try {
+          const booked = await bookBiteshipOrder({
+            referenceId: order.id,
+            outletId: outlet.meta.id,
+            originContactName: outlet.meta.name,
+            originContactPhone: outlet.meta.phone || '081100000000',
+            originAddress: outlet.meta.address,
+            originLat: outlet.meta.lat,
+            originLng: outlet.meta.lng,
+            originPostalCode: outlet.meta.postalCode ? Number(outlet.meta.postalCode) : undefined,
+            destinationContactName: finalName,
+            destinationContactPhone: finalPhone,
+            destinationAddress: finalLocation,
+            destinationLat: hasDestCoords ? parsedDestLat : undefined,
+            destinationLng: hasDestCoords ? parsedDestLng : undefined,
+            destinationPostalCode: initialDelivery.destinationPostalCode,
+            courierCompany: chosen.courier_code,
+            courierType: chosen.courier_service_code,
+            items: cart.map((c) => ({
+              name: c.shortName,
+              value: c.originalPrice,
+              quantity: c.qty,
+              weight: 450,
+            })),
+          });
+          const mergedDelivery = {
+            ...initialDelivery,
+            status: 'WAITING_DRIVER' as const,
+            courier: booked.courier,
+            biteshipOrderId: booked.biteshipOrderId,
+            waybillId: booked.waybillId,
+            trackingUrl: booked.trackingUrl,
+            bookingMode: booked.mode,
+            environment: booked.environment,
+            bookingError: undefined,
+            driverName: booked.driverName,
+            driverPhone: booked.driverPhone,
+            vehiclePlate: booked.vehiclePlate,
+            updatedAt: Date.now(),
+          };
+          await updateOrderDelivery(order.id, mergedDelivery, outlet.meta.id);
+          order = { ...order, delivery: mergedDelivery };
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Gagal booking kurir otomatis';
+          const errDelivery = {
+            ...initialDelivery,
+            bookingError: msg,
+            updatedAt: Date.now(),
+          };
+          await updateOrderDelivery(order.id, errDelivery, outlet.meta.id);
+          order = { ...order, delivery: errDelivery };
+          pushToast(
+            'Pesanan tersimpan, booking kurir perlu dicoba ulang di POS',
+            'warning',
+            msg
+          );
+        }
+      }
+
       setLastOrderBranch(branchSnapshot);
       setLastOrder(order);
       try {
@@ -1549,7 +1647,7 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
                           className="w-full rounded-xl border border-brand-border bg-white px-3 py-2.5 outline-none focus:border-brand-primary"
                         />
                         {fulfillment === 'DELIVERY' && (
-                          <div className="space-y-2 rounded-xl border border-brand-primary/25 bg-white p-3">
+                          <div className="space-y-2.5 rounded-xl border border-brand-primary/25 bg-white p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-extrabold text-brand-primary">
                                 Kurir Instant (Biteship · GoSend)
@@ -1563,6 +1661,61 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
                                 {ratesLoading ? 'Mengecek...' : 'Cek Ongkir'}
                               </button>
                             </div>
+
+                            <div className="space-y-1.5 rounded-lg border border-brand-border/80 bg-brand-canvas/50 p-2.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`text-[10px] font-bold ${
+                                    hasDestCoords ? 'text-brand-primary' : 'text-amber-700'
+                                  }`}
+                                >
+                                  {hasDestCoords
+                                    ? `✓ Pin tujuan siap (${parsedDestLat!.toFixed(4)}, ${parsedDestLng!.toFixed(4)})`
+                                    : 'Pin koordinat wajib untuk GoSend / GrabExpress'}
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={gpsLoading}
+                                  onClick={handleUseGps}
+                                  className="shrink-0 rounded-md border border-brand-primary bg-white px-2 py-0.5 text-[10px] font-bold text-brand-primary hover:bg-brand-primary-soft disabled:opacity-50"
+                                >
+                                  {gpsLoading ? 'GPS...' : 'Pakai GPS'}
+                                </button>
+                              </div>
+                              <input
+                                value={customerMapLink}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setCustomerMapLink(val);
+                                  const parsed = parseCoordsFromMapUrl(val);
+                                  if (parsed) {
+                                    setCustomerLat(String(parsed.lat));
+                                    setCustomerLng(String(parsed.lng));
+                                  }
+                                }}
+                                placeholder="Atau tempel link Google Maps / lat, lng"
+                                className="w-full rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-[11px] outline-none focus:border-brand-primary"
+                              />
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <input
+                                  type="number"
+                                  step="any"
+                                  value={customerLat}
+                                  onChange={(e) => setCustomerLat(e.target.value)}
+                                  placeholder="Latitude (-6.26...)"
+                                  className="rounded-lg border border-brand-border bg-white px-2 py-1 font-mono text-[10px] outline-none focus:border-brand-primary"
+                                />
+                                <input
+                                  type="number"
+                                  step="any"
+                                  value={customerLng}
+                                  onChange={(e) => setCustomerLng(e.target.value)}
+                                  placeholder="Longitude (106.81...)"
+                                  className="rounded-lg border border-brand-border bg-white px-2 py-1 font-mono text-[10px] outline-none focus:border-brand-primary"
+                                />
+                              </div>
+                            </div>
+
                             <input
                               value={customerPostal}
                               onChange={(e) => setCustomerPostal(e.target.value.replace(/\D/g, '').slice(0, 5))}
@@ -1595,9 +1748,13 @@ export const CustomerMenuPage: React.FC<{ mode: 'kiosk' | 'online' }> = ({ mode 
                                     </button>
                                   );
                                 })}
-                                {ratesMode === 'mock' && (
+                                {ratesMode === 'mock' ? (
                                   <p className="text-[10px] text-amber-700">
                                     Preview tarif mock — isi <code className="font-mono">BITESHIP_API_KEY</code> di Vercel untuk tarif live.
+                                  </p>
+                                ) : (
+                                  <p className="text-[10px] font-semibold text-brand-primary">
+                                    Tarif Biteship {ratesEnv === 'sandbox' ? 'Sandbox (test key)' : 'Production (live)'}
                                   </p>
                                 )}
                               </div>
