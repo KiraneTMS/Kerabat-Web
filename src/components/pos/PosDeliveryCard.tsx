@@ -179,6 +179,34 @@ export const PosDeliveryCard: React.FC<{ order: Order }> = ({ order }) => {
             {saving ? 'Menyimpan...' : 'Simpan Info Driver & Sync Customer'}
           </button>
 
+          {!order.delivery?.waybillId && (
+            <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
+              <span
+                className={`rounded-md px-2 py-0.5 ${
+                  typeof outlet.meta.lat === 'number' && typeof outlet.meta.lng === 'number'
+                    ? 'bg-brand-primary-soft text-brand-primary'
+                    : 'bg-brand-accent-soft text-brand-accent'
+                }`}
+              >
+                {typeof outlet.meta.lat === 'number' && typeof outlet.meta.lng === 'number'
+                  ? `✓ Asal: ${outlet.meta.lat.toFixed(4)}, ${outlet.meta.lng.toFixed(4)}`
+                  : '✕ Asal (Outlet): koordinat kosong'}
+              </span>
+              <span
+                className={`rounded-md px-2 py-0.5 ${
+                  typeof order.delivery?.destinationLat === 'number' &&
+                  typeof order.delivery?.destinationLng === 'number'
+                    ? 'bg-brand-primary-soft text-brand-primary'
+                    : 'bg-brand-accent-soft text-brand-accent'
+                }`}
+              >
+                {typeof order.delivery?.destinationLat === 'number' &&
+                typeof order.delivery?.destinationLng === 'number'
+                  ? `✓ Tujuan: ${order.delivery.destinationLat.toFixed(4)}, ${order.delivery.destinationLng.toFixed(4)}`
+                  : '✕ Tujuan (Pelanggan): koordinat kosong'}
+              </span>
+            </div>
+          )}
           {order.delivery?.bookingError && !order.delivery?.waybillId && (
             <p className="rounded-lg bg-brand-accent-soft px-2.5 py-1.5 text-[10px] font-semibold text-brand-accent">
               Booking gagal: {order.delivery.bookingError}

@@ -92,8 +92,21 @@ export default async function handler(req: Req, res: Res) {
     return res.status(400).json({ error: 'Pin koordinat atau kode pos tujuan wajib diisi.' });
   }
   if (needsCoords && (!hasOriginCoords || !hasDestCoords)) {
+    const missing: string[] = [];
+    if (!hasOriginCoords) {
+      missing.push(
+        `Asal/Outlet: lat=${body.originLat ?? 'kosong'}, lng=${body.originLng ?? 'kosong'} — isi di Admin > Settings > Outlet Branches`
+      );
+    }
+    if (!hasDestCoords) {
+      missing.push(
+        `Tujuan/Pelanggan: lat=${body.destinationLat ?? 'kosong'}, lng=${body.destinationLng ?? 'kosong'} — klik Pakai GPS atau tempel link Google Maps`
+      );
+    }
     return res.status(400).json({
-      error: 'Kurir instant (GoSend/GrabExpress/Lalamove) membutuhkan koordinat latitude & longitude asal dan tujuan.',
+      error: `Koordinat kurang untuk cek ongkir instant: ${missing.join(' | ')}`,
+      missingOriginCoords: !hasOriginCoords,
+      missingDestinationCoords: !hasDestCoords,
     });
   }
 

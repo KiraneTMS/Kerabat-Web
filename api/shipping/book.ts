@@ -79,8 +79,21 @@ export default async function handler(req: Req, res: Res) {
   const hasDestCoords = isValidCoord(b.destinationLat) && isValidCoord(b.destinationLng);
 
   if (isInstant && (!hasOriginCoords || !hasDestCoords)) {
+    const missing: string[] = [];
+    if (!hasOriginCoords) {
+      missing.push(
+        `Asal/Outlet (${b.outletId || 'outlet'}): lat=${b.originLat ?? 'kosong'}, lng=${b.originLng ?? 'kosong'} — isi di Admin > Settings > Outlet Branches`
+      );
+    }
+    if (!hasDestCoords) {
+      missing.push(
+        `Tujuan/Pelanggan: lat=${b.destinationLat ?? 'kosong'}, lng=${b.destinationLng ?? 'kosong'} — isi pin GPS / link Google Maps saat checkout`
+      );
+    }
     return res.status(400).json({
-      error: 'Koordinat asal (outlet) dan tujuan (pelanggan) wajib ada untuk booking kurir instant Biteship.',
+      error: `Koordinat kurang untuk kurir instant: ${missing.join(' | ')}`,
+      missingOriginCoords: !hasOriginCoords,
+      missingDestinationCoords: !hasDestCoords,
     });
   }
 
